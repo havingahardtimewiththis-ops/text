@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>{Title}</title>
+    <link rel="shortcut icon" href="{Favicon}">
+    <link rel="alternate" type="application/rss+xml" href="{RSS}">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{MetaDescription}" />
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // TODO: REPLACE WITH YOUR FIREBASE CONFIGURATION
+        // 1. Go to https://console.firebase.google.com/
+        // 2. Create a new project
+        // 3. Add a Web App to get these details
+        const firebaseConfig = {
+            apiKey: "AIzaSyAKat28YpEKsKCqCs_73lNKCtdiatc5qPg",
+            authDomain: "textpagetest.firebaseapp.com",
+            databaseURL: "https://textpagetest-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "textpagetest",
+            storageBucket: "textpagetest.firebasestorage.app",
+            messagingSenderId: "942370209540",
+            appId: "1:942370209540:web:59479e991967caab019a51",
+            measurementId: "G-XD5Y67KSX6"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Reference to the shared text location
+        const textRef = ref(db, 'shared_content');
+        const editor = document.getElementById('collaborative-editor');
+        let isTyping = false;
+
+        // READ: Listen for changes from the database
+        onValue(textRef, (snapshot) => {
+            const data = snapshot.val();
+            // Only update if we are not currently typing to avoid cursor jumping
+            // In a pro app we'd use Operational Transformation (OT) or CRDTs
+            // For this simple request, we check focus/typing state
+            if (!isTyping && data !== null) {
+                editor.innerText = data;
+            } else if (data === null) {
+                editor.innerText = "Start writing...";
+            }
+        });
+
+        // WRITE: Save changes to the database
+        editor.addEventListener('input', (e) => {
+            isTyping = true;
+            set(textRef, editor.innerText);
+
+            // Reset typing lock after brief pause
+            clearTimeout(window.typingTimeout);
+            window.typingTimeout = setTimeout(() => {
+                isTyping = false;
+            }, 500);
+        });
+    </script>
+
+    <style>
+        /* Base Styles */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+            color: #000000;
+            font-family: Baskerville, "Baskerville Old Face", "Hoefler Text", Garamond, "Times New Roman", serif;
+            font-size: 20px;
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body.dark-mode {
+            background-color: #000000;
+            color: #ffffff;
+        }
+
+        body.font-helvetica {
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        }
+
+        /* 40% Width Column Layout */
+        #container {
+            width: 40%;
+            margin: 0 auto;
+            padding-top: 60px;
+            padding-bottom: 100px;
+            transition: width 0.3s, font-size 0.3s;
+        }
+
+        #container.full-width {
+            width: 95%;
+            font-size: 4vw;
+            line-height: 1.2;
+        }
+
+        /* Editor Styling */
+        #collaborative-editor {
+            width: 100%;
+            min-height: 70vh;
+            outline: none;
+            white-space: pre-wrap;
+            border: none;
+            font-size: inherit;
+        }
+
+        #collaborative-editor:empty:before {
+            content: attr(data-placeholder);
+            color: #999;
+        }
+
+        /* Mobile adjustment */
+        @media (max-width: 800px) {
+            #container {
+                width: 85%;
+            }
+            #container.full-width {
+                width: 95%;
+                font-size: 6vw;
+            }
+        }
+
+        /* Links style */
+        a {
+            color: inherit;
+            text-decoration: none;
+            border-bottom: 1px solid currentColor;
+        }
+
+        a:hover {
+            border-bottom: 2px solid currentColor;
+        }
+
+        /* Hide all Tumblr UI elements */
+        iframe,
+        .tmblr-iframe,
+        #tumblr_controls {
+            display: none !important;
+        }
+
+        /* Controls */
+        #controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .control-btn {
+            background: transparent;
+            border: none;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 0;
+            color: inherit;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+
+        .font-btn {
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+        }
+
+        body.font-helvetica .font-btn {
+            font-family: Baskerville, "Baskerville Old Face", "Hoefler Text", Garamond, "Times New Roman", serif !important;
+        }
+
+        .control-btn:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="controls">
+        <button class="control-btn" onclick="toggleSize()">¶</button>
+        <button class="control-btn font-btn" onclick="toggleFont()">A</button>
+        <button class="control-btn" onclick="toggleColors()">🌚</button>
+    </div>
+
+    <div id="container">
+
+
+        <!-- Main Editable Area -->
+        <div id="collaborative-editor" contenteditable="true" spellcheck="false">
+            Loading shared text...
+        </div>
+
+
+    </div>
+
+    <script>
+        function toggleSize() {
+            document.getElementById('container').classList.toggle('full-width');
+        }
+
+        function toggleFont() {
+            document.body.classList.toggle('font-helvetica');
+        }
+
+        function toggleColors() {
+            document.body.classList.toggle('dark-mode');
+        }
+    </script>
+</body>
+
+</html>
